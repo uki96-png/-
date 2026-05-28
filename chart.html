@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>매출 현황 차트</title>
+  <style>
+    :root {
+      --bg:      #f0f4f8;
+      --card:    #ffffff;
+      --border:  #e2e8f0;
+      --text1:   #1e293b;
+      --text2:   #475569;
+      --text3:   #94a3b8;
+      --blue:    #2563eb;
+      --teal:    #0d9488;
+      --green:   #059669;
+      --shadow:  0 2px 12px rgba(0,0,0,0.06);
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: 'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', sans-serif;
+      background: var(--bg);
+      color: var(--text1);
+      padding: 36px 20px 48px;
+    }
+
+    .page { max-width: 1020px; margin: 0 auto; }
+
+    /* ── Page header ── */
+    .page-header {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      margin-bottom: 28px;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .page-title {
+      font-size: 26px;
+      font-weight: 900;
+      letter-spacing: -0.5px;
+      color: var(--text1);
+      line-height: 1.2;
+    }
+
+    .page-sub {
+      font-size: 13px;
+      color: var(--text3);
+      margin-top: 5px;
+    }
+
+    .data-source {
+      font-size: 12px;
+      color: var(--text3);
+      background: var(--card);
+      border: 1px solid var(--border);
+      padding: 7px 14px;
+      border-radius: 8px;
+    }
+
+    /* ── Stat cards ── */
+    .stat-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+      margin-bottom: 22px;
+    }
+
+    .stat-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px 22px;
+      box-shadow: var(--shadow);
+      border-top: 3px solid transparent;
+    }
+
+    .stat-card.blue  { border-top-color: #2563eb; }
+    .stat-card.teal  { border-top-color: #0d9488; }
+    .stat-card.green { border-top-color: #059669; }
+
+    .stat-label {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text3);
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      margin-bottom: 8px;
+    }
+
+    .stat-value {
+      font-size: 22px;
+      font-weight: 900;
+      color: var(--text1);
+      letter-spacing: -0.5px;
+      line-height: 1.2;
+    }
+
+    .stat-sub {
+      font-size: 12px;
+      color: var(--text3);
+      margin-top: 5px;
+    }
+
+    /* ── Chart card ── */
+    .chart-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 26px 28px;
+      box-shadow: var(--shadow);
+      margin-bottom: 20px;
+    }
+
+    .chart-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      margin-bottom: 22px;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .chart-title {
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--text1);
+      letter-spacing: -0.2px;
+    }
+
+    .chart-desc {
+      font-size: 12.5px;
+      color: var(--text3);
+      margin-top: 4px;
+    }
+
+    .chart-legend {
+      display: flex;
+      gap: 14px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--text2);
+    }
+
+    .legend-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+      flex-shrink: 0;
+    }
+
+    svg.chart {
+      width: 100%;
+      height: auto;
+      display: block;
+      overflow: visible;
+    }
+
+    /* ── Tooltip ── */
+    .tooltip {
+      position: fixed;
+      background: rgba(15, 23, 42, 0.93);
+      color: #fff;
+      font-family: 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif;
+      font-size: 12.5px;
+      line-height: 1.65;
+      padding: 9px 13px;
+      border-radius: 9px;
+      pointer-events: none;
+      display: none;
+      z-index: 9999;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.35);
+      white-space: nowrap;
+    }
+
+    .tooltip strong { font-size: 13px; font-weight: 800; }
+
+    /* ── Line chart animation ── */
+    .line-path {
+      stroke-dasharray: 3000;
+      stroke-dashoffset: 3000;
+      transition: stroke-dashoffset 1.4s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .line-path.drawn { stroke-dashoffset: 0; }
+
+    .area-fill {
+      opacity: 0;
+      transition: opacity 0.8s ease 0.3s;
+    }
+
+    .area-fill.visible { opacity: 1; }
+  </style>
+</head>
+<body>
+
+  <div class="page">
+
+    <!-- Page header -->
+    <div class="page-header">
+      <div>
+        <div class="page-title">📊 매출 현황 차트</div>
+        <div class="page-sub">김비서-데이터 / 매출데이터.csv · 2026년 1~2월</div>
+      </div>
+      <div class="data-source">데이터 기간: 2026.01.05 ~ 2026.02.10 · 30건</div>
+    </div>
+
+    <!-- Stat cards -->
+    <div class="stat-row" id="statRow"></div>
+
+    <!-- Line chart -->
+    <div class="chart-card">
+      <div class="chart-header">
+        <div>
+          <div class="chart-title">날짜별 매출 추이</div>
+          <div class="chart-desc">판매일 기준 집계 · 10개 데이터 포인트</div>
+        </div>
+        <div class="chart-legend" id="lineLegend"></div>
+      </div>
+      <svg id="lineChart" class="chart" viewBox="0 0 900 300"></svg>
+    </div>
+
+    <!-- Bar chart -->
+    <div class="chart-card">
+      <div class="chart-header">
+        <div>
+          <div class="chart-title">제품별 총 매출 비교</div>
+          <div class="chart-desc">전체 기간 합산 · 6개 제품</div>
+        </div>
+        <div class="chart-legend" id="barLegend"></div>
+      </div>
+      <svg id="barChart" class="chart" viewBox="0 0 900 320"></svg>
+    </div>
+
+  </div>
+
+  <div class="tooltip" id="tooltip"></div>
+
+  <script>
+    /* ═══════════════════════════════════
+       RAW DATA (from 매출데이터.csv)
+    ═══════════════════════════════════ */
+    const RAW = [
+      ['2026-01-05', '무선 이어폰',    4005000],
+      ['2026-01-05', '보조배터리',      1120000],
+      ['2026-01-05', '텀블러',          1950000],
+      ['2026-01-08', '무선 이어폰',    4628000],
+      ['2026-01-08', '블루투스 스피커', 2160000],
+      ['2026-01-08', '텀블러',          1625000],
+      ['2026-01-12', '보조배터리',      1435000],
+      ['2026-01-12', '무선 충전기',    1305000],
+      ['2026-01-12', '에코백',          1395000],
+      ['2026-01-15', '무선 이어폰',    3382000],
+      ['2026-01-15', '블루투스 스피커', 2640000],
+      ['2026-01-15', '텀블러',          2100000],
+      ['2026-01-19', '보조배터리',      1925000],
+      ['2026-01-19', '에코백',          1650000],
+      ['2026-01-19', '무선 충전기',    1485000],
+      ['2026-01-22', '무선 이어폰',    5429000],
+      ['2026-01-22', '텀블러',          1800000],
+      ['2026-01-22', '블루투스 스피커', 1800000],
+      ['2026-01-26', '보조배터리',      1680000],
+      ['2026-01-26', '에코백',          1320000],
+      ['2026-01-26', '무선 충전기',    1665000],
+      ['2026-02-01', '무선 이어폰',    6230000],
+      ['2026-02-01', '텀블러',          2375000],
+      ['2026-02-01', '보조배터리',      1505000],
+      ['2026-02-05', '블루투스 스피커', 3000000],
+      ['2026-02-05', '에코백',          1800000],
+      ['2026-02-05', '무선 충전기',    1395000],
+      ['2026-02-10', '무선 이어폰',    5162000],
+      ['2026-02-10', '텀블러',          1675000],
+      ['2026-02-10', '보조배터리',      1365000],
+    ];
+
+    /* ═══════════════════════════════════
+       DATA PROCESSING
+    ═══════════════════════════════════ */
+
+    // By date (keep original order)
+    const dateOrder = ['2026-01-05','2026-01-08','2026-01-12','2026-01-15','2026-01-19',
+                       '2026-01-22','2026-01-26','2026-02-01','2026-02-05','2026-02-10'];
+    const dateLabels = ['1/5','1/8','1/12','1/15','1/19','1/22','1/26','2/1','2/5','2/10'];
+    const dateMap = {};
+    RAW.forEach(([d, , a]) => { dateMap[d] = (dateMap[d] || 0) + a; });
+    const dateData = dateOrder.map((d, i) => ({ label: dateLabels[i], date: d, value: dateMap[d] }));
+
+    // By product (sorted by total desc)
+    const PRODUCT_COLORS = [
+      '#2563eb', // 무선 이어폰   — blue
+      '#0891b2', // 텀블러        — cyan
+      '#0d9488', // 블루투스 스피커— teal
+      '#059669', // 보조배터리    — green
+      '#16a34a', // 에코백        — mid-green
+      '#65a30d', // 무선 충전기   — lime-green
+    ];
+    const prodMap = {};
+    RAW.forEach(([, p, a]) => { prodMap[p] = (prodMap[p] || 0) + a; });
+    const productData = Object.entries(prodMap)
+      .sort((a, b) => b[1] - a[1])
+      .map(([label, value], i) => ({ label, value, color: PRODUCT_COLORS[i] }));
+
+    /* ═══════════════════════════════════
+       FORMATTERS
+    ═══════════════════════════════════ */
+    const comma = n => n.toLocaleString('ko-KR');
+    const man   = n => Math.round(n / 10000).toLocaleString('ko-KR') + '만';
+    const manW  = n => man(n) + '원';
+
+    /* ═══════════════════════════════════
+       STAT CARDS
+    ═══════════════════════════════════ */
+    const total   = RAW.reduce((s, r) => s + r[2], 0);
+    const topProd = productData[0];
+    const jan     = RAW.filter(r => r[0].startsWith('2026-01')).reduce((s, r) => s + r[2], 0);
+    const feb     = RAW.filter(r => r[0].startsWith('2026-02')).reduce((s, r) => s + r[2], 0);
+
+    document.getElementById('statRow').innerHTML = `
+      <div class="stat-card blue">
+        <div class="stat-label">총 매출 (누적)</div>
+        <div class="stat-value">${manW(total)}</div>
+        <div class="stat-sub">1~2월 전체 합산</div>
+      </div>
+      <div class="stat-card teal">
+        <div class="stat-label">최고 매출 제품</div>
+        <div class="stat-value" style="font-size:17px;margin-top:3px">${topProd.label}</div>
+        <div class="stat-sub">${manW(topProd.value)} · 전체의 ${Math.round(topProd.value/total*100)}%</div>
+      </div>
+      <div class="stat-card green">
+        <div class="stat-label">월별 현황</div>
+        <div class="stat-value" style="font-size:16px">1월 ${manW(jan)}</div>
+        <div class="stat-sub">2월 ${manW(feb)} (일부)</div>
+      </div>
+    `;
+
+    /* ═══════════════════════════════════
+       LINE CHART
+    ═══════════════════════════════════ */
+    (function drawLine() {
+      const svg   = document.getElementById('lineChart');
+      const VW=900, VH=300;
+      const pad   = { t:35, r:40, b:58, l:82 };
+      const cw    = VW - pad.l - pad.r;   // 778
+      const ch    = VH - pad.t - pad.b;   // 207
+      const yMax  = 12000000;
+      const yTicks= [0,2000000,4000000,6000000,8000000,10000000,12000000];
+      const tooltip = document.getElementById('tooltip');
+
+      const xs = i => pad.l + (i / (dateData.length - 1)) * cw;
+      const ys = v => pad.t + (1 - v / yMax) * ch;
+      const pts = dateData.map((d, i) => ({ ...d, x: xs(i), y: ys(d.value) }));
+      const bY  = ys(0);
+
+      // Smooth bezier path
+      function mkPath(pts) {
+        let d = `M ${r(pts[0].x)} ${r(pts[0].y)}`;
+        for (let i = 1; i < pts.length; i++) {
+          const dx = (pts[i].x - pts[i-1].x) / 3;
+          d += ` C ${r(pts[i-1].x+dx)} ${r(pts[i-1].y)} ${r(pts[i].x-dx)} ${r(pts[i].y)} ${r(pts[i].x)} ${r(pts[i].y)}`;
+        }
+        return d;
+      }
+
+      function r(n) { return Math.round(n * 10) / 10; }
+
+      const lineD = mkPath(pts);
+      const last  = pts[pts.length - 1];
+      const areaD = `${lineD} L ${r(last.x)} ${r(bY)} L ${r(pts[0].x)} ${r(bY)} Z`;
+
+      let html = `
+        <defs>
+          <linearGradient id="lg1" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%"   stop-color="#2563eb" stop-opacity="0.22"/>
+            <stop offset="100%" stop-color="#2563eb" stop-opacity="0.01"/>
+          </linearGradient>
+          <linearGradient id="lg2" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%"   stop-color="#2563eb"/>
+            <stop offset="100%" stop-color="#06b6d4"/>
+          </linearGradient>
+        </defs>
+      `;
+
+      // Grid + Y-axis
+      yTicks.forEach(v => {
+        const y = ys(v);
+        html += `<line x1="${pad.l}" y1="${r(y)}" x2="${VW-pad.r}" y2="${r(y)}" stroke="#e2e8f0" stroke-width="1"/>`;
+        html += `<text x="${pad.l-8}" y="${r(y)}" text-anchor="end" dominant-baseline="middle" font-size="11" fill="#94a3b8">${man(v)}</text>`;
+      });
+
+      // Area + Line
+      html += `<path d="${areaD}" fill="url(#lg1)" class="area-fill" id="areaFill"/>`;
+      html += `<path d="${lineD}" fill="none" stroke="url(#lg2)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="line-path" id="linePath"/>`;
+
+      // Month separator (dashed line between 1/26 and 2/1)
+      const sepX = r((pts[6].x + pts[7].x) / 2);
+      html += `<line x1="${sepX}" y1="${pad.t}" x2="${sepX}" y2="${r(bY)}" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="4 3"/>`;
+      html += `<text x="${sepX-7}" y="${pad.t+12}" font-size="10" fill="#94a3b8" text-anchor="end">1월</text>`;
+      html += `<text x="${sepX+7}" y="${pad.t+12}" font-size="10" fill="#94a3b8" text-anchor="start">2월</text>`;
+
+      // X-axis labels + dots
+      pts.forEach((p, i) => {
+        html += `<text x="${r(p.x)}" y="${VH-pad.b+17}" text-anchor="middle" font-size="11" fill="#94a3b8">${p.label}</text>`;
+        html += `<circle cx="${r(p.x)}" cy="${r(p.y)}" r="4.5" fill="white" stroke="#2563eb" stroke-width="2" class="dot" id="dot${i}"/>`;
+      });
+
+      // Axes
+      html += `<line x1="${pad.l}" y1="${pad.t}" x2="${pad.l}" y2="${r(bY)}" stroke="#e2e8f0" stroke-width="1"/>`;
+      html += `<line x1="${pad.l}" y1="${r(bY)}" x2="${VW-pad.r}" y2="${r(bY)}" stroke="#e2e8f0" stroke-width="1"/>`;
+
+      // Invisible hover zones
+      pts.forEach((p, i) => {
+        const zW = i === 0 ? cw / (pts.length - 1) / 2
+                 : i === pts.length-1 ? cw / (pts.length - 1) / 2
+                 : cw / (pts.length - 1);
+        const zX = i === 0 ? p.x - 5
+                 : i === pts.length-1 ? p.x - zW + 5
+                 : p.x - zW / 2;
+        html += `<rect x="${r(zX)}" y="${pad.t}" width="${r(zW)}" height="${ch}" fill="transparent" class="hover-zone" data-i="${i}"/>`;
+      });
+
+      svg.innerHTML = html;
+
+      // Animate line draw
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          const lp = document.getElementById('linePath');
+          const len = lp.getTotalLength();
+          lp.style.strokeDasharray = len;
+          lp.style.strokeDashoffset = len;
+          lp.getBoundingClientRect(); // force reflow
+          lp.style.transition = 'stroke-dashoffset 1.4s cubic-bezier(0.4, 0, 0.2, 1)';
+          lp.style.strokeDashoffset = 0;
+          document.getElementById('areaFill').classList.add('visible');
+        });
+      });
+
+      // Tooltip hover
+      svg.querySelectorAll('.hover-zone').forEach(zone => {
+        const i = +zone.dataset.i;
+        const p = pts[i];
+        zone.addEventListener('mouseenter', () => {
+          document.getElementById(`dot${i}`).setAttribute('r', 6);
+          document.getElementById(`dot${i}`).setAttribute('fill', '#2563eb');
+          tooltip.style.display = 'block';
+          tooltip.innerHTML = `<strong>${p.label}</strong><br>총 매출 ${comma(p.value)}원`;
+        });
+        zone.addEventListener('mousemove', e => {
+          tooltip.style.left = (e.clientX + 14) + 'px';
+          tooltip.style.top  = (e.clientY - 10) + 'px';
+        });
+        zone.addEventListener('mouseleave', () => {
+          document.getElementById(`dot${i}`).setAttribute('r', 4.5);
+          document.getElementById(`dot${i}`).setAttribute('fill', 'white');
+          tooltip.style.display = 'none';
+        });
+      });
+
+      // Legend
+      document.getElementById('lineLegend').innerHTML = `
+        <div class="legend-item">
+          <div class="legend-dot" style="background:linear-gradient(90deg,#2563eb,#06b6d4)"></div>
+          <span>일별 총 매출</span>
+        </div>
+      `;
+    })();
+
+    /* ═══════════════════════════════════
+       BAR CHART
+    ═══════════════════════════════════ */
+    (function drawBar() {
+      const svg   = document.getElementById('barChart');
+      const VW=900, VH=320;
+      const pad   = { t:52, r:40, b:78, l:82 };
+      const cw    = VW - pad.l - pad.r;   // 778
+      const ch    = VH - pad.t - pad.b;   // 190
+      const yMax  = 30000000;
+      const yTicks= [0,5000000,10000000,15000000,20000000,25000000,30000000];
+      const tooltip = document.getElementById('tooltip');
+      const n     = productData.length;
+      const slotW = cw / n;
+      const barW  = slotW * 0.58;
+      const barOff= (slotW - barW) / 2;
+      const ys    = v => pad.t + (1 - v / yMax) * ch;
+      const bY    = ys(0);
+      function r(n) { return Math.round(n * 10) / 10; }
+
+      let html = '';
+
+      // Grid + Y-axis
+      yTicks.forEach(v => {
+        const y = ys(v);
+        html += `<line x1="${pad.l}" y1="${r(y)}" x2="${VW-pad.r}" y2="${r(y)}" stroke="#e2e8f0" stroke-width="1"/>`;
+        html += `<text x="${pad.l-8}" y="${r(y)}" text-anchor="end" dominant-baseline="middle" font-size="11" fill="#94a3b8">${man(v)}</text>`;
+      });
+
+      // Bars
+      productData.forEach((d, i) => {
+        const bX = pad.l + i * slotW + barOff;
+        const bYv = ys(d.value);
+        const bH = bY - bYv;
+        const cx = bX + barW / 2;
+        const gId = `bg${i}`;
+
+        html += `
+          <defs>
+            <linearGradient id="${gId}" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%"   stop-color="${d.color}" stop-opacity="1"/>
+              <stop offset="100%" stop-color="${d.color}" stop-opacity="0.68"/>
+            </linearGradient>
+          </defs>
+          <rect x="${r(bX)}" y="${r(bYv)}" width="${r(barW)}" height="${r(bH)}"
+                fill="url(#${gId})" rx="6" ry="6"
+                class="bar-rect" data-i="${i}"
+                style="cursor:pointer;transition:opacity .15s"/>
+          <text x="${r(cx)}" y="${r(bYv - 7)}"
+                text-anchor="middle" font-size="10.5" font-weight="700" fill="${d.color}">${man(d.value)}</text>
+          <text x="${r(cx)}" y="${r(bY + 17)}"
+                text-anchor="middle" font-size="12" fill="#475569" font-weight="600">${d.label}</text>
+        `;
+      });
+
+      // Axes
+      html += `<line x1="${pad.l}" y1="${pad.t}" x2="${pad.l}" y2="${r(bY)}" stroke="#e2e8f0" stroke-width="1"/>`;
+      html += `<line x1="${pad.l}" y1="${r(bY)}" x2="${VW-pad.r}" y2="${r(bY)}" stroke="#e2e8f0" stroke-width="1"/>`;
+
+      svg.innerHTML = html;
+
+      // Bar grow-up animation
+      const rects = [...svg.querySelectorAll('.bar-rect')];
+      const finalData = productData.map((d, i) => {
+        const bX  = pad.l + i * slotW + barOff;
+        const fY  = ys(d.value);
+        const fH  = bY - fY;
+        return { finalY: fY, finalH: fH };
+      });
+
+      const dur = 800, stagger = 70;
+      const t0  = performance.now();
+      const easeOut = t => 1 - Math.pow(1 - t, 3);
+
+      function frame(now) {
+        const elapsed = now - t0;
+        let running = false;
+        finalData.forEach((fd, i) => {
+          const t = Math.max(0, Math.min(1, (elapsed - i * stagger) / dur));
+          if (t < 1) running = true;
+          const e = easeOut(t);
+          rects[i].setAttribute('y',      r(fd.finalY + fd.finalH * (1 - e)));
+          rects[i].setAttribute('height', r(fd.finalH * e));
+        });
+        if (running) requestAnimationFrame(frame);
+      }
+      requestAnimationFrame(frame);
+
+      // Tooltip hover
+      rects.forEach((rect, i) => {
+        const d = productData[i];
+        rect.addEventListener('mouseenter', () => {
+          rect.style.opacity = '0.8';
+          tooltip.style.display = 'block';
+          tooltip.innerHTML = `<strong>${d.label}</strong><br>총 매출 ${comma(d.value)}원`;
+        });
+        rect.addEventListener('mousemove', e => {
+          tooltip.style.left = (e.clientX + 14) + 'px';
+          tooltip.style.top  = (e.clientY - 10) + 'px';
+        });
+        rect.addEventListener('mouseleave', () => {
+          rect.style.opacity = '1';
+          tooltip.style.display = 'none';
+        });
+      });
+
+      // Legend
+      document.getElementById('barLegend').innerHTML = productData.map(d =>
+        `<div class="legend-item">
+           <div class="legend-dot" style="background:${d.color}"></div>
+           <span>${d.label}</span>
+         </div>`
+      ).join('');
+    })();
+  </script>
+</body>
+</html>

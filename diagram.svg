@@ -1,0 +1,47 @@
+<svg width="800" height="200" viewBox="0 0 800 200" xmlns="http://www.w3.org/2000/svg"
+     font-family="'Apple SD Gothic Neo','Malgun Gothic','Noto Sans KR',sans-serif">
+
+  <defs>
+    <filter id="shadow" x="-8%" y="-8%" width="116%" height="116%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#00000018"/>
+    </filter>
+    <marker id="arr" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+      <polygon points="0 0, 9 3.5, 0 7" fill="#a8b8cc"/>
+    </marker>
+  </defs>
+
+  <!-- Background -->
+  <rect width="800" height="200" fill="#ffffff"/>
+
+  <!-- ── Arrows ── -->
+  <line x1="174" y1="100" x2="191" y2="100" stroke="#a8b8cc" stroke-width="2" marker-end="url(#arr)"/>
+  <line x1="320" y1="100" x2="337" y2="100" stroke="#a8b8cc" stroke-width="2" marker-end="url(#arr)"/>
+  <line x1="466" y1="100" x2="483" y2="100" stroke="#a8b8cc" stroke-width="2" marker-end="url(#arr)"/>
+  <line x1="612" y1="100" x2="629" y2="100" stroke="#a8b8cc" stroke-width="2" marker-end="url(#arr)"/>
+
+  <!-- ── Box 1: 기획 ── -->
+  <rect x="46" y="62" width="124" height="76" rx="14" fill="#dbeafe" stroke="#93c5fd" stroke-width="1.5" filter="url(#shadow)"/>
+  <text x="108" y="91"  text-anchor="middle" font-size="10" font-weight="700" fill="#3b82f6" letter-spacing="1">STEP 1</text>
+  <text x="108" y="114" text-anchor="middle" font-size="18" font-weight="900" fill="#1e40af">기획</text>
+
+  <!-- ── Box 2: 제작 ── -->
+  <rect x="192" y="62" width="124" height="76" rx="14" fill="#d1fae5" stroke="#6ee7b7" stroke-width="1.5" filter="url(#shadow)"/>
+  <text x="254" y="91"  text-anchor="middle" font-size="10" font-weight="700" fill="#10b981" letter-spacing="1">STEP 2</text>
+  <text x="254" y="114" text-anchor="middle" font-size="18" font-weight="900" fill="#065f46">제작</text>
+
+  <!-- ── Box 3: 검토 ── -->
+  <rect x="338" y="62" width="124" height="76" rx="14" fill="#fef9c3" stroke="#fde68a" stroke-width="1.5" filter="url(#shadow)"/>
+  <text x="400" y="91"  text-anchor="middle" font-size="10" font-weight="700" fill="#f59e0b" letter-spacing="1">STEP 3</text>
+  <text x="400" y="114" text-anchor="middle" font-size="18" font-weight="900" fill="#78350f">검토</text>
+
+  <!-- ── Box 4: 배포 ── -->
+  <rect x="484" y="62" width="124" height="76" rx="14" fill="#fce7f3" stroke="#fbcfe8" stroke-width="1.5" filter="url(#shadow)"/>
+  <text x="546" y="91"  text-anchor="middle" font-size="10" font-weight="700" fill="#ec4899" letter-spacing="1">STEP 4</text>
+  <text x="546" y="114" text-anchor="middle" font-size="18" font-weight="900" fill="#9d174d">배포</text>
+
+  <!-- ── Box 5: 분석 ── -->
+  <rect x="630" y="62" width="124" height="76" rx="14" fill="#ede9fe" stroke="#c4b5fd" stroke-width="1.5" filter="url(#shadow)"/>
+  <text x="692" y="91"  text-anchor="middle" font-size="10" font-weight="700" fill="#8b5cf6" letter-spacing="1">STEP 5</text>
+  <text x="692" y="114" text-anchor="middle" font-size="18" font-weight="900" fill="#4c1d95">분석</text>
+
+</svg>

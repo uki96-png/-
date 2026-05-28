@@ -1,0 +1,899 @@
+<!DOCTYPE html>
+<html lang="ko" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>김비서 — 업무 대시보드</title>
+  <style>
+    /* ── Theme Variables ── */
+    :root {
+      --orb1: rgba(102, 126, 234, 0.35);
+      --orb2: rgba(118, 75, 162, 0.25);
+      --orb3: rgba(236, 72, 153, 0.18);
+      --body-bg: #f0f2ff;
+      --card-bg: rgba(255, 255, 255, 0.68);
+      --card-border: rgba(255, 255, 255, 0.85);
+      --card-shadow: 0 8px 40px rgba(79, 110, 247, 0.12), 0 2px 8px rgba(0,0,0,0.05);
+      --header-bg: rgba(255, 255, 255, 0.6);
+      --header-border: rgba(255, 255, 255, 0.8);
+      --text-1: #1e1b4b;
+      --text-2: #4b5563;
+      --text-3: #9ca3af;
+      --accent: #4f6ef7;
+      --accent-soft: rgba(79, 110, 247, 0.1);
+      --accent-glow: rgba(79, 110, 247, 0.35);
+      --surface: rgba(255, 255, 255, 0.55);
+      --surface-hover: rgba(255, 255, 255, 0.75);
+      --divider: rgba(0, 0, 0, 0.06);
+      --progress-bg: rgba(0, 0, 0, 0.07);
+      --toggle-bg: rgba(255, 255, 255, 0.75);
+      --toggle-border: rgba(255, 255, 255, 0.9);
+      --time-tag-bg: rgba(79, 110, 247, 0.1);
+      --time-tag-color: #4f6ef7;
+    }
+
+    [data-theme="dark"] {
+      --orb1: rgba(79, 110, 247, 0.18);
+      --orb2: rgba(124, 58, 237, 0.14);
+      --orb3: rgba(16, 185, 129, 0.08);
+      --body-bg: #0f0f23;
+      --card-bg: rgba(255, 255, 255, 0.05);
+      --card-border: rgba(255, 255, 255, 0.09);
+      --card-shadow: 0 8px 40px rgba(0, 0, 0, 0.55), 0 2px 8px rgba(0,0,0,0.35);
+      --header-bg: rgba(15, 15, 35, 0.75);
+      --header-border: rgba(255, 255, 255, 0.1);
+      --text-1: #e0e0f0;
+      --text-2: #a0a0c0;
+      --text-3: #5a5a78;
+      --accent: #7c9eff;
+      --accent-soft: rgba(124, 158, 255, 0.14);
+      --accent-glow: rgba(124, 158, 255, 0.35);
+      --surface: rgba(255, 255, 255, 0.04);
+      --surface-hover: rgba(255, 255, 255, 0.08);
+      --divider: rgba(255, 255, 255, 0.06);
+      --progress-bg: rgba(255, 255, 255, 0.07);
+      --toggle-bg: rgba(255, 255, 255, 0.07);
+      --toggle-border: rgba(255, 255, 255, 0.13);
+      --time-tag-bg: rgba(124, 158, 255, 0.15);
+      --time-tag-color: #7c9eff;
+    }
+
+    /* ── Reset ── */
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: 'Apple SD Gothic Neo', 'Noto Sans KR', 'Inter', -apple-system, sans-serif;
+      background-color: var(--body-bg);
+      min-height: 100vh;
+      color: var(--text-1);
+      overflow-x: hidden;
+      transition: background-color 0.4s ease, color 0.4s ease;
+    }
+
+    /* ── Background Orbs ── */
+    .bg-orbs { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+
+    .orb {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(90px);
+      transition: background 0.5s ease;
+      animation: drift 20s ease-in-out infinite alternate;
+    }
+
+    .orb-1 { width: 650px; height: 650px; background: var(--orb1); top: -250px; left: -180px; animation-duration: 20s; }
+    .orb-2 { width: 520px; height: 520px; background: var(--orb2); bottom: -150px; right: -130px; animation-duration: 24s; animation-direction: alternate-reverse; }
+    .orb-3 { width: 420px; height: 420px; background: var(--orb3); top: 50%; left: 55%; transform: translate(-50%,-50%); animation-duration: 28s; }
+
+    @keyframes drift {
+      0%   { transform: translate(0, 0) scale(1); }
+      50%  { transform: translate(25px, -18px) scale(1.04); }
+      100% { transform: translate(-18px, 25px) scale(0.97); }
+    }
+
+    /* ── Theme Toggle ── */
+    .theme-toggle {
+      position: fixed;
+      top: 22px;
+      right: 26px;
+      z-index: 1000;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 9px 18px;
+      background: var(--toggle-bg);
+      border: 1px solid var(--toggle-border);
+      border-radius: 50px;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-1);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+      transition: all 0.3s ease;
+      letter-spacing: 0.3px;
+    }
+
+    .theme-toggle:hover { transform: translateY(-2px); box-shadow: 0 8px 28px rgba(0,0,0,0.15); }
+    .theme-toggle .icon { font-size: 15px; line-height: 1; }
+
+    /* ── Layout ── */
+    .page {
+      position: relative;
+      z-index: 1;
+      padding: 20px 24px 28px;
+      max-width: 1280px;
+      margin: 0 auto;
+    }
+
+    /* ── Header ── */
+    header {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 20px;
+      padding: 14px 20px;
+      background: var(--header-bg);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid var(--header-border);
+      border-radius: 18px;
+      box-shadow: 0 4px 24px rgba(0,0,0,0.06);
+      transition: background 0.4s, border-color 0.4s;
+    }
+
+    .back-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--accent);
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 7px 14px;
+      background: var(--accent-soft);
+      border-radius: 10px;
+      letter-spacing: 0.2px;
+      transition: background 0.2s, transform 0.2s;
+      white-space: nowrap;
+    }
+
+    .back-link:hover { background: var(--accent-soft); transform: translateX(-2px); filter: brightness(1.1); }
+
+    .header-title {
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--text-1);
+      letter-spacing: -0.3px;
+      flex: 1;
+    }
+
+    .header-date {
+      font-size: 12px;
+      color: var(--text-3);
+      background: var(--surface);
+      padding: 6px 14px;
+      border-radius: 10px;
+      font-weight: 600;
+      letter-spacing: 0.2px;
+      margin-right: 120px; /* space for toggle */
+    }
+
+    /* ── Dashboard Grid ── */
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+    }
+
+    /* ── Glass Card ── */
+    .card {
+      background: var(--card-bg);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid var(--card-border);
+      border-radius: 22px;
+      padding: 22px 22px 20px;
+      box-shadow: var(--card-shadow);
+      transition: background 0.4s ease, border-color 0.4s ease, box-shadow 0.4s ease;
+      overflow: hidden;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      margin-bottom: 16px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--divider);
+    }
+
+    .card-icon {
+      width: 36px; height: 36px;
+      border-radius: 11px;
+      background: var(--accent-soft);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 17px;
+      flex-shrink: 0;
+    }
+
+    .card-title {
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--text-1);
+      letter-spacing: -0.2px;
+      flex: 1;
+    }
+
+    .card-meta {
+      font-size: 11px;
+      color: var(--text-3);
+      background: var(--surface);
+      padding: 3px 10px;
+      border-radius: 20px;
+      font-weight: 600;
+    }
+
+    /* ── 섹션 1: 할 일 목록 ── */
+    .todo-list {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      max-height: 310px;
+      overflow-y: auto;
+      padding-right: 2px;
+    }
+
+    .todo-list::-webkit-scrollbar { width: 3px; }
+    .todo-list::-webkit-scrollbar-track { background: transparent; }
+    .todo-list::-webkit-scrollbar-thumb { background: var(--divider); border-radius: 3px; }
+
+    .todo-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 12px;
+      border-radius: 12px;
+      background: var(--surface);
+      transition: background 0.2s ease;
+      cursor: pointer;
+    }
+
+    .todo-item:hover { background: var(--surface-hover); }
+
+    .todo-item input[type="checkbox"] {
+      width: 15px; height: 15px;
+      accent-color: var(--accent);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .todo-text {
+      flex: 1;
+      font-size: 13px;
+      color: var(--text-1);
+      line-height: 1.4;
+    }
+
+    .todo-item.done .todo-text { text-decoration: line-through; color: var(--text-3); }
+
+    .p-badge {
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 2.5px 8px;
+      border-radius: 6px;
+      flex-shrink: 0;
+      letter-spacing: 0.2px;
+    }
+
+    .p-high   { background: rgba(239, 68, 68, 0.14); color: #ef4444; }
+    .p-medium { background: rgba(245, 158, 11, 0.14); color: #f59e0b; }
+    .p-low    { background: rgba(16, 185, 129, 0.14); color: #10b981; }
+    .p-done   { background: var(--surface); color: var(--text-3); }
+
+    [data-theme="dark"] .p-high   { background: rgba(239, 68, 68, 0.2); color: #f87171; }
+    [data-theme="dark"] .p-medium { background: rgba(245, 158, 11, 0.2); color: #fbbf24; }
+    [data-theme="dark"] .p-low    { background: rgba(16, 185, 129, 0.2); color: #34d399; }
+
+    .todo-who {
+      font-size: 10.5px;
+      color: var(--text-3);
+      flex-shrink: 0;
+    }
+
+    /* ── 섹션 2: 이번 주 일정 ── */
+    .schedule-wrap { overflow-y: auto; max-height: 330px; }
+    .schedule-wrap::-webkit-scrollbar { width: 3px; }
+    .schedule-wrap::-webkit-scrollbar-thumb { background: var(--divider); border-radius: 3px; }
+
+    .schedule-row {
+      display: grid;
+      grid-template-columns: 54px 1fr;
+      gap: 10px;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--divider);
+      align-items: start;
+    }
+
+    .schedule-row:last-child { border-bottom: none; padding-bottom: 0; }
+
+    .day-label {
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--text-1);
+      padding-top: 1px;
+      line-height: 1.5;
+      white-space: nowrap;
+    }
+
+    .schedule-events { display: flex; flex-direction: column; gap: 4px; }
+
+    .event-item { display: flex; align-items: baseline; gap: 6px; }
+
+    .time-tag {
+      display: inline-block;
+      background: var(--time-tag-bg);
+      color: var(--time-tag-color);
+      font-size: 10px;
+      font-weight: 700;
+      padding: 1.5px 7px;
+      border-radius: 5px;
+      flex-shrink: 0;
+      letter-spacing: 0.3px;
+    }
+
+    .event-name {
+      font-size: 12.5px;
+      color: var(--text-2);
+      line-height: 1.5;
+    }
+
+    /* ── 섹션 3: 프로젝트 진행률 ── */
+    .project-list { display: flex; flex-direction: column; gap: 13px; }
+
+    .project-item {}
+
+    .project-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 7px;
+    }
+
+    .project-name {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-1);
+    }
+
+    .project-right { display: flex; align-items: center; gap: 8px; }
+
+    .project-pct {
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--accent);
+    }
+
+    .status-pill {
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 2px 9px;
+      border-radius: 20px;
+      letter-spacing: 0.2px;
+    }
+
+    .s-진행중 { background: rgba(79,110,247,0.14); color: #4f6ef7; }
+    .s-준비중 { background: rgba(245,158,11,0.14); color: #f59e0b; }
+    .s-마무리 { background: rgba(16,185,129,0.14); color: #10b981; }
+    .s-기획중 { background: rgba(167,139,250,0.14); color: #8b5cf6; }
+
+    [data-theme="dark"] .s-진행중 { background: rgba(124,158,255,0.18); color: #7c9eff; }
+    [data-theme="dark"] .s-준비중 { background: rgba(251,191,36,0.18); color: #fbbf24; }
+    [data-theme="dark"] .s-마무리 { background: rgba(52,211,153,0.18); color: #34d399; }
+    [data-theme="dark"] .s-기획중 { background: rgba(167,139,250,0.18); color: #a78bfa; }
+
+    .prog-bg {
+      height: 7px;
+      background: var(--progress-bg);
+      border-radius: 100px;
+      overflow: hidden;
+    }
+
+    .prog-fill {
+      height: 100%;
+      border-radius: 100px;
+      transition: width 1s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .prog-blue   { background: linear-gradient(90deg, #4f6ef7, #818cf8); }
+    .prog-green  { background: linear-gradient(90deg, #10b981, #34d399); }
+    .prog-amber  { background: linear-gradient(90deg, #f59e0b, #fbbf24); }
+    .prog-violet { background: linear-gradient(90deg, #8b5cf6, #a78bfa); }
+
+    /* ── 섹션 4: 매출 요약 ── */
+    .rev-top-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .rev-card {
+      border-radius: 14px;
+      padding: 14px 16px;
+      background: var(--surface);
+      transition: background 0.4s;
+    }
+
+    .rev-card.accent {
+      background: linear-gradient(135deg, var(--accent), #7c3aed);
+    }
+
+    [data-theme="dark"] .rev-card.accent {
+      background: linear-gradient(135deg, rgba(79,110,247,0.7), rgba(124,58,237,0.7));
+    }
+
+    .rev-label {
+      font-size: 11px;
+      color: var(--text-3);
+      margin-bottom: 5px;
+      font-weight: 600;
+      letter-spacing: 0.3px;
+    }
+
+    .rev-card.accent .rev-label { color: rgba(255,255,255,0.75); }
+
+    .rev-value {
+      font-size: 21px;
+      font-weight: 900;
+      color: var(--text-1);
+      letter-spacing: -0.5px;
+      line-height: 1.1;
+    }
+
+    .rev-card.accent .rev-value { color: #fff; }
+
+    .rev-sub {
+      font-size: 10.5px;
+      color: var(--text-3);
+      margin-top: 3px;
+    }
+
+    .rev-card.accent .rev-sub { color: rgba(255,255,255,0.6); }
+
+    .product-list { display: flex; flex-direction: column; gap: 8px; }
+
+    .product-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 12.5px;
+    }
+
+    .prod-name { flex: 1; color: var(--text-2); }
+
+    .prod-bar-bg {
+      width: 90px;
+      height: 5px;
+      background: var(--progress-bg);
+      border-radius: 100px;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    .prod-bar-fill {
+      height: 100%;
+      border-radius: 100px;
+      background: linear-gradient(90deg, var(--accent), #a78bfa);
+    }
+
+    .prod-amt {
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--accent);
+      width: 56px;
+      text-align: right;
+      flex-shrink: 0;
+    }
+
+    /* ── Nav Bar ── */
+    .nav-bar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 20px;
+      padding: 7px 8px;
+      background: var(--header-bg);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid var(--header-border);
+      border-radius: 16px;
+      box-shadow: 0 4px 24px rgba(0,0,0,0.06);
+      transition: background 0.4s, border-color 0.4s;
+      flex-wrap: wrap;
+    }
+
+    .nav-tab {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 8px 17px;
+      border-radius: 10px;
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-2);
+      transition: background 0.2s ease, color 0.2s ease, transform 0.15s ease;
+      letter-spacing: 0.1px;
+      white-space: nowrap;
+    }
+
+    .nav-tab:hover {
+      background: var(--surface-hover);
+      color: var(--text-1);
+      transform: translateY(-1px);
+    }
+
+    .nav-tab.active {
+      background: linear-gradient(135deg, var(--accent), #7c3aed);
+      color: #fff;
+      box-shadow: 0 3px 10px var(--accent-glow);
+    }
+
+    .nav-tab.active:hover { transform: translateY(-1px); filter: brightness(1.08); }
+
+    .nav-divider {
+      width: 1px;
+      height: 20px;
+      background: var(--divider);
+      flex-shrink: 0;
+      margin: 0 4px;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="bg-orbs">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+  </div>
+
+  <button class="theme-toggle" id="themeToggle" onclick="toggleTheme()">
+    <span class="icon" id="toggleIcon">🌙</span>
+    <span id="toggleLabel">다크 모드</span>
+  </button>
+
+  <div class="page">
+
+    <header>
+      <a href="index.html" class="back-link">← 메인</a>
+      <div class="header-title">📋 업무 대시보드</div>
+      <div class="header-date">2026년 3월 10일 (월)</div>
+    </header>
+
+    <nav class="nav-bar">
+      <a href="meeting-result.html" class="nav-tab" data-page="meeting-result.html">📝 회의록</a>
+      <div class="nav-divider"></div>
+      <a href="chart.html" class="nav-tab" data-page="chart.html">📊 매출 현황</a>
+      <div class="nav-divider"></div>
+      <a href="diagram.svg" class="nav-tab" data-page="diagram.svg">🔄 업무 프로세스</a>
+      <div class="nav-divider"></div>
+      <a href="report.html" class="nav-tab" data-page="report.html">🔍 사이트 분석</a>
+    </nav>
+
+    <div class="grid">
+
+      <!-- ── 섹션 1: 할 일 목록 ── -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-icon">✅</div>
+          <span class="card-title">할 일 목록</span>
+          <span class="card-meta">10건</span>
+        </div>
+        <div class="todo-list">
+
+          <div class="todo-item">
+            <input type="checkbox">
+            <span class="todo-text">파트너사 계약서 검토</span>
+            <span class="p-badge p-high">높음</span>
+            <span class="todo-who">정팀장</span>
+          </div>
+          <div class="todo-item">
+            <input type="checkbox">
+            <span class="todo-text">3월 프로모션 기획안 작성</span>
+            <span class="p-badge p-high">높음</span>
+            <span class="todo-who">김대리</span>
+          </div>
+          <div class="todo-item">
+            <input type="checkbox">
+            <span class="todo-text">인플루언서 미팅 일정 잡기</span>
+            <span class="p-badge p-high">높음</span>
+            <span class="todo-who">이과장</span>
+          </div>
+          <div class="todo-item">
+            <input type="checkbox">
+            <span class="todo-text">4월 신제품 티저 콘텐츠 기획</span>
+            <span class="p-badge p-high">높음</span>
+            <span class="todo-who">정팀장</span>
+          </div>
+          <div class="todo-item">
+            <input type="checkbox">
+            <span class="todo-text">월간 마케팅 보고서 작성</span>
+            <span class="p-badge p-high">높음</span>
+            <span class="todo-who">김대리</span>
+          </div>
+          <div class="todo-item">
+            <input type="checkbox">
+            <span class="todo-text">영상 광고 3개 추가 제작</span>
+            <span class="p-badge p-medium">보통</span>
+            <span class="todo-who">박사원</span>
+          </div>
+          <div class="todo-item">
+            <input type="checkbox">
+            <span class="todo-text">고객 설문조사 결과 분석</span>
+            <span class="p-badge p-medium">보통</span>
+            <span class="todo-who">정팀장</span>
+          </div>
+          <div class="todo-item">
+            <input type="checkbox">
+            <span class="todo-text">경쟁사 C사 캠페인 분석</span>
+            <span class="p-badge p-medium">보통</span>
+            <span class="todo-who">박사원</span>
+          </div>
+          <div class="todo-item">
+            <input type="checkbox">
+            <span class="todo-text">블로그 포스트 2건 작성</span>
+            <span class="p-badge p-low">낮음</span>
+            <span class="todo-who">이과장</span>
+          </div>
+          <div class="todo-item done">
+            <input type="checkbox" checked>
+            <span class="todo-text">SNS 계정 주간 콘텐츠 업로드</span>
+            <span class="p-badge p-done">완료</span>
+            <span class="todo-who">김대리</span>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- ── 섹션 2: 이번 주 일정 ── -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-icon">📅</div>
+          <span class="card-title">이번 주 일정</span>
+          <span class="card-meta">3/10 ~ 3/14</span>
+        </div>
+        <div class="schedule-wrap">
+
+          <div class="schedule-row">
+            <span class="day-label">월 3/10</span>
+            <div class="schedule-events">
+              <div class="event-item"><span class="time-tag">10:00</span><span class="event-name">마케팅팀 주간회의</span></div>
+              <div class="event-item"><span class="time-tag">14:00</span><span class="event-name">신제품 런칭 킥오프 미팅</span></div>
+            </div>
+          </div>
+
+          <div class="schedule-row">
+            <span class="day-label">화 3/11</span>
+            <div class="schedule-events">
+              <div class="event-item"><span class="time-tag">09:00</span><span class="event-name">3월 프로모션 기획안 마감</span></div>
+              <div class="event-item"><span class="time-tag">11:00</span><span class="event-name">디자인팀 협업 미팅</span></div>
+              <div class="event-item"><span class="time-tag">15:00</span><span class="event-name">파트너사 계약서 검토</span></div>
+              <div class="event-item"><span class="time-tag">19:00</span><span class="event-name">클로드 코드 워크숍 참석</span></div>
+            </div>
+          </div>
+
+          <div class="schedule-row">
+            <span class="day-label">수 3/12</span>
+            <div class="schedule-events">
+              <div class="event-item"><span class="time-tag">10:00</span><span class="event-name">인플루언서 미팅 (푸드스타일리 김OO)</span></div>
+              <div class="event-item"><span class="time-tag">14:00</span><span class="event-name">고객 설문 결과 공유 미팅</span></div>
+              <div class="event-item"><span class="time-tag">16:00</span><span class="event-name">콘텐츠 편집 회의</span></div>
+            </div>
+          </div>
+
+          <div class="schedule-row">
+            <span class="day-label">목 3/13</span>
+            <div class="schedule-events">
+              <div class="event-item"><span class="time-tag">09:30</span><span class="event-name">영상 광고 촬영 (스튜디오)</span></div>
+              <div class="event-item"><span class="time-tag">13:00</span><span class="event-name">점심 미팅 — 광고 대행사</span></div>
+              <div class="event-item"><span class="time-tag">15:00</span><span class="event-name">SNS 콘텐츠 리뷰</span></div>
+            </div>
+          </div>
+
+          <div class="schedule-row">
+            <span class="day-label">금 3/14</span>
+            <div class="schedule-events">
+              <div class="event-item"><span class="time-tag">10:00</span><span class="event-name">유튜브 채널 리뉴얼 최종 검토</span></div>
+              <div class="event-item"><span class="time-tag">14:00</span><span class="event-name">주간 성과 리뷰</span></div>
+              <div class="event-item"><span class="time-tag">16:00</span><span class="event-name">다음 주 콘텐츠 캘린더 확정</span></div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- ── 섹션 3: 프로젝트 진행률 ── -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-icon">🚀</div>
+          <span class="card-title">프로젝트 진행률</span>
+          <span class="card-meta">6개</span>
+        </div>
+        <div class="project-list">
+
+          <div class="project-item">
+            <div class="project-top">
+              <span class="project-name">유튜브 채널 리뉴얼</span>
+              <div class="project-right">
+                <span class="project-pct">80%</span>
+                <span class="status-pill s-마무리">마무리</span>
+              </div>
+            </div>
+            <div class="prog-bg"><div class="prog-fill prog-green" style="width:80%"></div></div>
+          </div>
+
+          <div class="project-item">
+            <div class="project-top">
+              <span class="project-name">봄맞이 프로모션</span>
+              <div class="project-right">
+                <span class="project-pct">65%</span>
+                <span class="status-pill s-진행중">진행중</span>
+              </div>
+            </div>
+            <div class="prog-bg"><div class="prog-fill prog-blue" style="width:65%"></div></div>
+          </div>
+
+          <div class="project-item">
+            <div class="project-top">
+              <span class="project-name">홈페이지 리뉴얼</span>
+              <div class="project-right">
+                <span class="project-pct">45%</span>
+                <span class="status-pill s-진행중">진행중</span>
+              </div>
+            </div>
+            <div class="prog-bg"><div class="prog-fill prog-blue" style="width:45%"></div></div>
+          </div>
+
+          <div class="project-item">
+            <div class="project-top">
+              <span class="project-name">인플루언서 협업</span>
+              <div class="project-right">
+                <span class="project-pct">35%</span>
+                <span class="status-pill s-진행중">진행중</span>
+              </div>
+            </div>
+            <div class="prog-bg"><div class="prog-fill prog-amber" style="width:35%"></div></div>
+          </div>
+
+          <div class="project-item">
+            <div class="project-top">
+              <span class="project-name">신제품 런칭 캠페인</span>
+              <div class="project-right">
+                <span class="project-pct">20%</span>
+                <span class="status-pill s-준비중">준비중</span>
+              </div>
+            </div>
+            <div class="prog-bg"><div class="prog-fill prog-amber" style="width:20%"></div></div>
+          </div>
+
+          <div class="project-item">
+            <div class="project-top">
+              <span class="project-name">고객 리텐션 프로그램</span>
+              <div class="project-right">
+                <span class="project-pct">10%</span>
+                <span class="status-pill s-기획중">기획중</span>
+              </div>
+            </div>
+            <div class="prog-bg"><div class="prog-fill prog-violet" style="width:10%"></div></div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- ── 섹션 4: 매출 요약 ── -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-icon">💰</div>
+          <span class="card-title">매출 요약</span>
+          <span class="card-meta">1~2월 누계</span>
+        </div>
+
+        <div class="rev-top-grid">
+          <div class="rev-card accent">
+            <div class="rev-label">누적 총 매출</div>
+            <div class="rev-value">7,100만원</div>
+            <div class="rev-sub">1월~2월 합산</div>
+          </div>
+          <div class="rev-card">
+            <div class="rev-label">1월 매출</div>
+            <div class="rev-value">4,650만원</div>
+            <div class="rev-sub">7개 배치 기준</div>
+          </div>
+          <div class="rev-card">
+            <div class="rev-label">2월 매출</div>
+            <div class="rev-value">2,450만원</div>
+            <div class="rev-sub">3개 배치 기준</div>
+          </div>
+          <div class="rev-card">
+            <div class="rev-label">최고 매출 제품</div>
+            <div class="rev-value" style="font-size:15px; margin-top:3px;">무선 이어폰</div>
+            <div class="rev-sub">2,884만원 · 324개</div>
+          </div>
+        </div>
+
+        <div class="product-list">
+          <div class="product-row">
+            <span class="prod-name">무선 이어폰</span>
+            <div class="prod-bar-bg"><div class="prod-bar-fill" style="width:100%"></div></div>
+            <span class="prod-amt">2,884만</span>
+          </div>
+          <div class="product-row">
+            <span class="prod-name">텀블러</span>
+            <div class="prod-bar-bg"><div class="prod-bar-fill" style="width:40%"></div></div>
+            <span class="prod-amt">1,153만</span>
+          </div>
+          <div class="product-row">
+            <span class="prod-name">블루투스 스피커</span>
+            <div class="prod-bar-bg"><div class="prod-bar-fill" style="width:33%"></div></div>
+            <span class="prod-amt">960만</span>
+          </div>
+          <div class="product-row">
+            <span class="prod-name">보조배터리</span>
+            <div class="prod-bar-bg"><div class="prod-bar-fill" style="width:31%"></div></div>
+            <span class="prod-amt">903만</span>
+          </div>
+          <div class="product-row">
+            <span class="prod-name">에코백</span>
+            <div class="prod-bar-bg"><div class="prod-bar-fill" style="width:21%"></div></div>
+            <span class="prod-amt">617만</span>
+          </div>
+          <div class="product-row">
+            <span class="prod-name">무선 충전기</span>
+            <div class="prod-bar-bg"><div class="prod-bar-fill" style="width:20%"></div></div>
+            <span class="prod-amt">585만</span>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <script>
+    (function() {
+      const saved = localStorage.getItem('theme') || 'light';
+      document.documentElement.setAttribute('data-theme', saved);
+      updateToggleUI(saved);
+    })();
+
+    function toggleTheme() {
+      const current = document.documentElement.getAttribute('data-theme');
+      const next = current === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', next);
+      localStorage.setItem('theme', next);
+      updateToggleUI(next);
+    }
+
+    // Highlight active nav tab
+    const currentFile = location.pathname.split('/').pop() || 'dashboard.html';
+    document.querySelectorAll('.nav-tab').forEach(tab => {
+      if (tab.dataset.page === currentFile) tab.classList.add('active');
+    });
+
+    function updateToggleUI(theme) {
+      const icon = document.getElementById('toggleIcon');
+      const label = document.getElementById('toggleLabel');
+      if (!icon || !label) return;
+      if (theme === 'dark') {
+        icon.textContent = '☀️';
+        label.textContent = '라이트 모드';
+      } else {
+        icon.textContent = '🌙';
+        label.textContent = '다크 모드';
+      }
+    }
+  </script>
+</body>
+</html>

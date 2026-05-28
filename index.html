@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="ko" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>김비서</title>
+  <style>
+    /* ── Theme Variables ── */
+    :root {
+      --orb1: rgba(102, 126, 234, 0.35);
+      --orb2: rgba(118, 75, 162, 0.25);
+      --orb3: rgba(236, 72, 153, 0.18);
+      --body-bg: #f0f2ff;
+      --card-bg: rgba(255, 255, 255, 0.68);
+      --card-border: rgba(255, 255, 255, 0.85);
+      --card-shadow: 0 8px 40px rgba(79, 110, 247, 0.14), 0 2px 8px rgba(0,0,0,0.06);
+      --card-shadow-hover: 0 20px 60px rgba(79, 110, 247, 0.22), 0 4px 16px rgba(0,0,0,0.08);
+      --text-1: #1e1b4b;
+      --text-2: #4b5563;
+      --text-3: #9ca3af;
+      --accent: #4f6ef7;
+      --accent-soft: rgba(79, 110, 247, 0.12);
+      --accent-glow: rgba(79, 110, 247, 0.4);
+      --surface: rgba(255, 255, 255, 0.55);
+      --toggle-bg: rgba(255, 255, 255, 0.75);
+      --toggle-border: rgba(255, 255, 255, 0.9);
+    }
+
+    [data-theme="dark"] {
+      --orb1: rgba(79, 110, 247, 0.18);
+      --orb2: rgba(124, 58, 237, 0.14);
+      --orb3: rgba(16, 185, 129, 0.08);
+      --body-bg: #0f0f23;
+      --card-bg: rgba(255, 255, 255, 0.05);
+      --card-border: rgba(255, 255, 255, 0.1);
+      --card-shadow: 0 8px 40px rgba(0, 0, 0, 0.55), 0 2px 8px rgba(0,0,0,0.4);
+      --card-shadow-hover: 0 20px 60px rgba(0, 0, 0, 0.65), 0 4px 16px rgba(79,110,247,0.2);
+      --text-1: #e0e0f0;
+      --text-2: #a0a0c0;
+      --text-3: #60607a;
+      --accent: #7c9eff;
+      --accent-soft: rgba(124, 158, 255, 0.15);
+      --accent-glow: rgba(124, 158, 255, 0.4);
+      --surface: rgba(255, 255, 255, 0.04);
+      --toggle-bg: rgba(255, 255, 255, 0.07);
+      --toggle-border: rgba(255, 255, 255, 0.14);
+    }
+
+    /* ── Reset & Base ── */
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    html { color-scheme: light dark; }
+
+    body {
+      font-family: 'Apple SD Gothic Neo', 'Noto Sans KR', 'Inter', -apple-system, sans-serif;
+      background-color: var(--body-bg);
+      min-height: 100vh;
+      color: var(--text-1);
+      overflow-x: hidden;
+      transition: background-color 0.4s ease, color 0.4s ease;
+    }
+
+    /* ── Background Orbs ── */
+    .bg-orbs {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      overflow: hidden;
+    }
+
+    .orb {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(90px);
+      transition: background 0.5s ease;
+      animation: drift 20s ease-in-out infinite alternate;
+    }
+
+    .orb-1 {
+      width: 700px; height: 700px;
+      background: var(--orb1);
+      top: -250px; left: -200px;
+      animation-duration: 18s;
+    }
+
+    .orb-2 {
+      width: 550px; height: 550px;
+      background: var(--orb2);
+      bottom: -150px; right: -150px;
+      animation-duration: 22s;
+      animation-direction: alternate-reverse;
+    }
+
+    .orb-3 {
+      width: 450px; height: 450px;
+      background: var(--orb3);
+      top: 50%; left: 55%;
+      transform: translate(-50%, -50%);
+      animation-duration: 26s;
+    }
+
+    @keyframes drift {
+      0%   { transform: translate(0, 0) scale(1); }
+      50%  { transform: translate(30px, -20px) scale(1.05); }
+      100% { transform: translate(-20px, 30px) scale(0.97); }
+    }
+
+    /* ── Theme Toggle ── */
+    .theme-toggle {
+      position: fixed;
+      top: 22px;
+      right: 26px;
+      z-index: 1000;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 9px 18px;
+      background: var(--toggle-bg);
+      border: 1px solid var(--toggle-border);
+      border-radius: 50px;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-1);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+      transition: all 0.3s ease;
+      letter-spacing: 0.3px;
+    }
+
+    .theme-toggle:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 28px rgba(0,0,0,0.15);
+    }
+
+    .theme-toggle .icon { font-size: 15px; line-height: 1; }
+
+    /* ── Main Layout ── */
+    .page {
+      position: relative;
+      z-index: 1;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 80px 24px 48px;
+    }
+
+    /* ── Hero ── */
+    .hero {
+      max-width: 760px;
+      width: 100%;
+      text-align: center;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 6px 16px;
+      border-radius: 50px;
+      margin-bottom: 28px;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+      border: 1px solid var(--accent-soft);
+    }
+
+    .badge::before { content: '✦'; font-size: 10px; }
+
+    h1 {
+      font-size: clamp(36px, 6vw, 64px);
+      font-weight: 900;
+      line-height: 1.15;
+      letter-spacing: -1px;
+      margin-bottom: 20px;
+      color: var(--text-1);
+    }
+
+    h1 .highlight {
+      background: linear-gradient(135deg, var(--accent), #a78bfa);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .subtitle {
+      font-size: 17px;
+      color: var(--text-2);
+      line-height: 1.75;
+      margin-bottom: 56px;
+      max-width: 500px;
+      margin-left: auto;
+      margin-right: auto;
+    }
+
+    /* ── Feature Cards ── */
+    .cards {
+      display: flex;
+      gap: 18px;
+      justify-content: center;
+      flex-wrap: wrap;
+      margin-bottom: 52px;
+    }
+
+    .feature-card {
+      background: var(--card-bg);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid var(--card-border);
+      border-radius: 22px;
+      padding: 30px 26px;
+      width: 210px;
+      box-shadow: var(--card-shadow);
+      transition: transform 0.3s ease, box-shadow 0.3s ease, background 0.4s ease;
+      cursor: default;
+    }
+
+    .feature-card:hover {
+      transform: translateY(-6px);
+      box-shadow: var(--card-shadow-hover);
+    }
+
+    .card-icon-wrap {
+      width: 52px;
+      height: 52px;
+      border-radius: 16px;
+      background: var(--accent-soft);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 26px;
+      margin-bottom: 16px;
+    }
+
+    .feature-card h3 {
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--text-1);
+      margin-bottom: 8px;
+      letter-spacing: -0.2px;
+    }
+
+    .feature-card p {
+      font-size: 13px;
+      color: var(--text-2);
+      line-height: 1.65;
+    }
+
+    /* ── CTA Button ── */
+    .cta-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      background: linear-gradient(135deg, var(--accent), #7c3aed);
+      color: #fff;
+      font-size: 17px;
+      font-weight: 700;
+      padding: 18px 48px;
+      border-radius: 16px;
+      text-decoration: none;
+      letter-spacing: -0.2px;
+      box-shadow: 0 8px 32px var(--accent-glow);
+      transition: transform 0.25s ease, box-shadow 0.25s ease, filter 0.25s ease;
+    }
+
+    .cta-btn:hover {
+      transform: translateY(-3px) scale(1.02);
+      box-shadow: 0 16px 48px var(--accent-glow);
+      filter: brightness(1.05);
+    }
+
+    .cta-arrow {
+      transition: transform 0.25s ease;
+    }
+
+    .cta-btn:hover .cta-arrow { transform: translateX(4px); }
+
+    /* ── Footer ── */
+    footer {
+      position: relative;
+      z-index: 1;
+      text-align: center;
+      padding: 0 0 32px;
+      font-size: 12px;
+      color: var(--text-3);
+      letter-spacing: 0.3px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Background orbs -->
+  <div class="bg-orbs">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+  </div>
+
+  <!-- Theme toggle -->
+  <button class="theme-toggle" id="themeToggle" onclick="toggleTheme()">
+    <span class="icon" id="toggleIcon">🌙</span>
+    <span id="toggleLabel">다크 모드</span>
+  </button>
+
+  <!-- Main content -->
+  <div class="page">
+    <div class="hero">
+      <div class="badge">AI 업무 비서</div>
+
+      <h1>김비서를<br><span class="highlight">소개합니다</span></h1>
+
+      <p class="subtitle">
+        복잡한 업무도 김비서가 한눈에 정리해 드립니다.<br>
+        할 일, 일정, 프로젝트, 매출까지 — 하나의 대시보드로 관리하세요.
+      </p>
+
+      <div class="cards">
+        <div class="feature-card">
+          <div class="card-icon-wrap">✅</div>
+          <h3>업무 관리</h3>
+          <p>할 일 목록을 우선순위별로 정리하고 진행 상태를 추적합니다</p>
+        </div>
+        <div class="feature-card">
+          <div class="card-icon-wrap">📅</div>
+          <h3>일정 관리</h3>
+          <p>주간 일정을 한눈에 확인하고 중요한 미팅을 놓치지 않습니다</p>
+        </div>
+        <div class="feature-card">
+          <div class="card-icon-wrap">📊</div>
+          <h3>성과 분석</h3>
+          <p>프로젝트 진행률과 매출 현황을 실시간으로 파악합니다</p>
+        </div>
+      </div>
+
+      <a href="dashboard.html" class="cta-btn">
+        내 대시보드 보기
+        <span class="cta-arrow">→</span>
+      </a>
+    </div>
+  </div>
+
+  <footer>© 2026 김비서 &nbsp;·&nbsp; 업무를 더 스마트하게</footer>
+
+  <script>
+    // Apply saved theme immediately (before paint)
+    (function() {
+      const saved = localStorage.getItem('theme') || 'light';
+      document.documentElement.setAttribute('data-theme', saved);
+      updateToggleUI(saved);
+    })();
+
+    function toggleTheme() {
+      const current = document.documentElement.getAttribute('data-theme');
+      const next = current === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', next);
+      localStorage.setItem('theme', next);
+      updateToggleUI(next);
+    }
+
+    function updateToggleUI(theme) {
+      const icon = document.getElementById('toggleIcon');
+      const label = document.getElementById('toggleLabel');
+      if (!icon || !label) return;
+      if (theme === 'dark') {
+        icon.textContent = '☀️';
+        label.textContent = '라이트 모드';
+      } else {
+        icon.textContent = '🌙';
+        label.textContent = '다크 모드';
+      }
+    }
+  </script>
+</body>
+</html>
